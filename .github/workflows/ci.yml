@@ -1,0 +1,47 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r services/api/requirements.txt ruff pip-audit
+      - run: ruff check services/api --select E9,F63,F7,F82
+      - run: cd services/api && python -m unittest discover -s tests -t .
+        env: {JWT_SECRET: ci-only-secret-not-for-prod-123456}
+      - run: pip-audit -r services/api/requirements.txt
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: cd apps/web && npm ci && npm run typecheck && npm run build && npm audit --audit-level=high
+  docker:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f Dockerfile.backend -t kaen-api .
+      - run: docker build -f Dockerfile.frontend -t kaen-web .
+  migrate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: ci-only, POSTGRES_DB: kaen}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:ci-only@localhost:5432/kaen
+      JWT_SECRET: ci-only-secret-not-for-prod-123456
+      SEED_ADMIN_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r services/api/requirements.txt httpx
+      - run: cd services/api && alembic upgrade head && python -m kaen.seed
+      - run: cd services/api && python -m unittest tests/test_api.py -v

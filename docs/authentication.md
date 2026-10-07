@@ -1,0 +1,2 @@
+# Authentication
+`POST /api/auth/login` sets an HTTP-only, SameSite=Strict `kaen_session` cookie (Secure when `KAEN_ENV=production`). `GET /api/auth/session` validates it; `POST /api/auth/logout` clears it. Roles: ADMIN, PROCUREMENT_MANAGER, BUYER_OPERATOR, VIEWER. Only ADMIN/PROCUREMENT_MANAGER may approve, request changes or execute. Every query is scoped to the caller's organization. Google OAuth is not implemented.

@@ -1,0 +1,8 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+body { @apply bg-ink text-neutral-100 antialiased; background-image: linear-gradient(#ffffff06 1px, transparent 1px), linear-gradient(90deg, #ffffff06 1px, transparent 1px); background-size: 32px 32px; }
+:focus-visible { outline: 2px solid #76b900; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.card { @apply border border-line bg-panel rounded-md p-4; }
+.label { @apply font-mono text-[11px] uppercase tracking-widest text-mute; }
+.btn { @apply px-4 py-2 rounded border border-kaen text-kaen font-mono text-xs uppercase tracking-wider hover:bg-kaen hover:text-black disabled:opacity-40 disabled:cursor-not-allowed transition-colors; }
+.input { @apply w-full bg-ink border border-line rounded px-3 py-2 text-sm; }
